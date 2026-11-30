@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vicinity</string>
+    <string name="tagline">Wi-Fi Direct is on</string>
+    <string name="nearby">Nearby</string>
+    <string name="scan_again">Scan again</string>
+    <string name="empty_state">No phones yet. Ask the other person to open Vicinity, then scan again.</string>
+    <string name="end_call">End call</string>
+</resources>

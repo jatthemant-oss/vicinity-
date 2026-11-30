@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#F2F4F7</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_2">#F7F8FA</color>
+    <color name="line">#E1E6EC</color>
+    <color name="text">#101418</color>
+    <color name="text_dim">#586069</color>
+    <color name="text_mute">#8B939D</color>
+    <color name="accent">#1F5C8F</color>
+    <color name="accent_soft">#E7EFF6</color>
+    <color name="ok">#2F7D5F</color>
+    <color name="danger">#B3383A</color>
+    <color name="stage">#E9EEF5</color>
+</resources>
