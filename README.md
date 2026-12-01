@@ -14,6 +14,21 @@ The UI follows the **Porcelain** theme (light, deep blue accent).
 3. `RtcClient` runs a WebRTC peer connection with **no STUN/TURN servers** — both devices
    sit on the same subnet, so host candidates are enough and media never leaves the link.
 
+
+## First run
+
+The app opens on a setup screen that lists every prerequisite with its live state and a
+button that opens the exact system screen:
+
+| Requirement | Destination |
+|---|---|
+| Wi-Fi | `Settings.ACTION_WIFI_SETTINGS` |
+| Location services (Android 12 and 12L only) | `Settings.ACTION_LOCATION_SOURCE_SETTINGS` |
+| Camera, microphone, nearby devices | runtime permission dialog, or the app's own settings page if permanently denied |
+
+"Start using Vicinity" stays disabled until Wi-Fi is on, location services are on (Android 12),
+and the permissions are granted. Phones without Wi-Fi Direct hardware are told so directly.
+
 ## Requirements
 
 - Android 12 (API 31) or newer on both phones

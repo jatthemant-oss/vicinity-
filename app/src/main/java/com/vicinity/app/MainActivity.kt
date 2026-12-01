@@ -1,14 +1,9 @@
 package com.vicinity.app
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.widget.TextView
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
@@ -19,10 +14,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusText: TextView
     private lateinit var emptyText: TextView
 
-    private val permissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            startDiscovery()
-        }
+    private var discoveryStarted = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,26 +52,19 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        ensurePermissions()
+        if (!Requirements.ready(this)) {
+            startActivity(Intent(this, SetupActivity::class.java))
+        }
     }
 
-    private fun ensurePermissions() {
-        val needed = mutableListOf(
-            Manifest.permission.CAMERA,
-            Manifest.permission.RECORD_AUDIO
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            needed += Manifest.permission.NEARBY_WIFI_DEVICES
-        } else {
-            needed += Manifest.permission.ACCESS_FINE_LOCATION
-        }
-        val missing = needed.filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
-        }
-        if (missing.isEmpty()) startDiscovery() else permissionLauncher.launch(missing.toTypedArray())
+    override fun onResume() {
+        super.onResume()
+        if (Requirements.ready(this) && !discoveryStarted) startDiscovery()
     }
 
     private fun startDiscovery() {
+        if (discoveryStarted) return
+        discoveryStarted = true
         wifi.start()
     }
 
