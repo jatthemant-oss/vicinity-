@@ -49,7 +49,12 @@ class CallActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_call)
+        try {
+            setContentView(R.layout.activity_call)
+        } catch (error: Throwable) {
+            finish()
+            return
+        }
 
         isOwner = intent.getBooleanExtra("owner", false)
         peerName = intent.getStringExtra("name") ?: "Nearby phone"

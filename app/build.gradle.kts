@@ -69,5 +69,5 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
-    implementation("io.github.webrtc-sdk:android:144.7559.15")
+    implementation("io.github.webrtc-sdk:android:150.7871.09")
 }
