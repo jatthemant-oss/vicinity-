@@ -39,7 +39,12 @@ class MainActivity : AppCompatActivity() {
             pendingVideo = video
             pendingName = peer.name
             statusText.text = "Connecting to ${peer.name}"
-            wifi.connect(peer)
+            try {
+                wifi.connect(peer)
+            } catch (error: Throwable) {
+                callInFlight = false
+                statusText.text = "Could not start: ${error.message ?: error.javaClass.simpleName}"
+            }
         }
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter
@@ -66,13 +71,18 @@ class MainActivity : AppCompatActivity() {
 
                 override fun onConnected(info: WifiP2pInfo) {
                     if (isFinishing) return
-                    startActivity(
-                        Intent(this@MainActivity, CallActivity::class.java).apply {
-                            putExtra("owner", info.isGroupOwner)
-                            putExtra("name", pendingName)
-                            putExtra("video", pendingVideo)
-                        }
-                    )
+                    try {
+                        startActivity(
+                            Intent(this@MainActivity, CallActivity::class.java).apply {
+                                putExtra("owner", info.isGroupOwner)
+                                putExtra("name", pendingName)
+                                putExtra("video", pendingVideo)
+                            }
+                        )
+                    } catch (error: Throwable) {
+                        callInFlight = false
+                        statusText.text = "Could not open call: ${error.message ?: error.javaClass.simpleName}"
+                    }
                 }
             }
         }
