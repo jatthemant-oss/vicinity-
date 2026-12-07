@@ -3,11 +3,12 @@ package com.vicinity.app
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
 class PeerAdapter(
-    private val onCall: (WifiDirectManager.Peer) -> Unit
+    private val onCall: (WifiDirectManager.Peer, Boolean) -> Unit
 ) : RecyclerView.Adapter<PeerAdapter.Holder>() {
 
     private var peers: List<WifiDirectManager.Peer> = emptyList()
@@ -21,7 +22,8 @@ class PeerAdapter(
         val avatar: TextView = view.findViewById(R.id.avatar)
         val name: TextView = view.findViewById(R.id.name)
         val meta: TextView = view.findViewById(R.id.meta)
-        val call: View = view.findViewById(R.id.callButton)
+        val voice: ImageView = view.findViewById(R.id.voiceButton)
+        val video: ImageView = view.findViewById(R.id.videoButton)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
@@ -36,7 +38,7 @@ class PeerAdapter(
         holder.avatar.text = peer.name.firstOrNull()?.uppercase() ?: "?"
         holder.name.text = peer.name
         holder.meta.text = WifiDirectManager.statusLabel(peer.status)
-        holder.call.setOnClickListener { onCall(peer) }
-        holder.itemView.setOnClickListener { onCall(peer) }
+        holder.voice.setOnClickListener { onCall(peer, false) }
+        holder.video.setOnClickListener { onCall(peer, true) }
     }
 }

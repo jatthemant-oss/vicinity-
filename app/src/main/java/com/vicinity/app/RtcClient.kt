@@ -13,7 +13,6 @@ import org.webrtc.EglBase
 import org.webrtc.IceCandidate
 import org.webrtc.MediaConstraints
 import org.webrtc.MediaStream
-import org.webrtc.MediaStreamTrack
 import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
 import org.webrtc.RtpReceiver
@@ -52,28 +51,37 @@ class RtcClient(
     private var videoTrack: VideoTrack? = null
     private var capturer: CameraVideoCapturer? = null
     private var surfaceHelper: SurfaceTextureHelper? = null
-    private var frontCamera = true
+    private var localRenderer: SurfaceViewRenderer? = null
 
     fun egl(): EglBase = eglBase
 
-    fun init(localRenderer: SurfaceViewRenderer?) {
-        PeerConnectionFactory.initialize(
-            PeerConnectionFactory.InitializationOptions.builder(context)
-                .setEnableInternalTracer(false)
-                .createInitializationOptions()
-        )
-        val encoder = DefaultVideoEncoderFactory(eglBase.eglBaseContext, true, true)
-        val decoder = DefaultVideoDecoderFactory(eglBase.eglBaseContext)
-        val f = PeerConnectionFactory.builder()
-            .setVideoEncoderFactory(encoder)
-            .setVideoDecoderFactory(decoder)
-            .createPeerConnectionFactory()
-        factory = f
+    fun hasVideo(): Boolean = videoTrack != null
 
-        audioSource = f.createAudioSource(MediaConstraints())
-        audioTrack = f.createAudioTrack("vicinity-audio", audioSource)
+    /** Never throws: a failed camera or factory falls back to voice only. */
+    fun init(renderer: SurfaceViewRenderer?) {
+        try {
+            ensureFactory(context)
+            val f = PeerConnectionFactory.builder()
+                .setVideoEncoderFactory(
+                    DefaultVideoEncoderFactory(eglBase.eglBaseContext, true, true)
+                )
+                .setVideoDecoderFactory(DefaultVideoDecoderFactory(eglBase.eglBaseContext))
+                .createPeerConnectionFactory()
+            factory = f
 
-        if (withVideo) {
+            audioSource = f.createAudioSource(MediaConstraints())
+            audioTrack = f.createAudioTrack("vicinity-audio", audioSource)
+
+            if (withVideo) startVideo(f, renderer)
+        } catch (error: Throwable) {
+            Log.w(Config.TAG, "media init failed, falling back to audio", error)
+            listener.onState("Voice only — camera unavailable")
+            videoTrack = null
+        }
+    }
+
+    private fun startVideo(f: PeerConnectionFactory, renderer: SurfaceViewRenderer?) {
+        try {
             val helper = SurfaceTextureHelper.create("vicinity-capture", eglBase.eglBaseContext)
             surfaceHelper = helper
             val cam = createCapturer() ?: run {
@@ -87,30 +95,34 @@ class RtcClient(
             cam.startCapture(1280, 720, 30)
             val track = f.createVideoTrack("vicinity-video", source)
             videoTrack = track
-            if (localRenderer != null) {
-                localRenderer.init(eglBase.eglBaseContext, null)
-                localRenderer.setMirror(true)
-                track.addSink(localRenderer)
+            if (renderer != null) {
+                renderer.init(eglBase.eglBaseContext, null)
+                renderer.setMirror(true)
+                localRenderer = renderer
+                track.addSink(renderer)
             }
+        } catch (error: Throwable) {
+            Log.w(Config.TAG, "camera start failed", error)
+            listener.onState("Camera busy — starting voice only")
+            videoTrack = null
         }
     }
 
     private fun createCapturer(): CameraVideoCapturer? {
-        val enumerator = Camera2Enumerator(context)
-        val names = enumerator.deviceNames
-        for (name in names) {
-            if (enumerator.isFrontFacing(name)) {
-                return enumerator.createCapturer(name, null)
-            }
+        return try {
+            val enumerator = Camera2Enumerator(context)
+            val names = enumerator.deviceNames
+            names.firstOrNull { enumerator.isFrontFacing(it) }
+                ?.let { enumerator.createCapturer(it, null) }
+                ?: names.firstOrNull()?.let { enumerator.createCapturer(it, null) }
+        } catch (error: Throwable) {
+            Log.w(Config.TAG, "camera enumeration failed", error)
+            null
         }
-        for (name in names) {
-            return enumerator.createCapturer(name, null)
-        }
-        return null
     }
 
-    private fun buildPeerConnection() {
-        val f = factory ?: return
+    private fun buildPeerConnection(): PeerConnection? {
+        val f = factory ?: return null
         val config = PeerConnection.RTCConfiguration(emptyList()).apply {
             sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
             iceTransportsType = PeerConnection.IceTransportsType.ALL
@@ -118,7 +130,7 @@ class RtcClient(
             rtcpMuxPolicy = PeerConnection.RtcpMuxPolicy.REQUIRE
             continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
         }
-        val pc: PeerConnection = f.createPeerConnection(config, object : PeerConnection.Observer {
+        val pc = f.createPeerConnection(config, object : PeerConnection.Observer {
             override fun onIceCandidate(candidate: IceCandidate) = listener.onLocalIce(candidate)
             override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>) = Unit
             override fun onSignalingChange(state: PeerConnection.SignalingState) = Unit
@@ -140,74 +152,83 @@ class RtcClient(
             override fun onDataChannel(channel: DataChannel) = Unit
             override fun onRenegotiationNeeded() = Unit
             override fun onAddTrack(receiver: RtpReceiver, streams: Array<out MediaStream>) {
-                val track = receiver.track()
-                if (track is VideoTrack) listener.onRemoteTrack(track)
+                (receiver.track() as? VideoTrack)?.let { listener.onRemoteTrack(it) }
             }
             override fun onTrack(transceiver: RtpTransceiver) {
-                val track = transceiver.receiver.track()
-                if (track is VideoTrack) listener.onRemoteTrack(track)
+                (transceiver.receiver.track() as? VideoTrack)?.let { listener.onRemoteTrack(it) }
             }
-        }) ?: return
+        }) ?: return null
+
+        audioTrack?.let { pc.addTrack(it, listOf("vicinity-stream")) }
+        videoTrack?.let { pc.addTrack(it, listOf("vicinity-stream")) }
         peerConnection = pc
-        audioTrack?.let { track -> pc.addTrack(track, listOf("vicinity-stream")) }
-        videoTrack?.let { track -> pc.addTrack(track, listOf("vicinity-stream")) }
+        return pc
     }
 
     fun startCall() {
-        buildPeerConnection()
-        val pc = peerConnection ?: return
-        pc.createOffer(object : SimpleSdpObserver() {
-            override fun onCreateSuccess(sdp: SessionDescription) {
-                pc.setLocalDescription(SimpleSdpObserver(), sdp)
-                listener.onLocalDescription(sdp)
+        try {
+            val pc = buildPeerConnection() ?: run {
+                listener.onState("Could not start media")
+                return
             }
-        }, MediaConstraints())
+            pc.createOffer(object : SimpleSdpObserver() {
+                override fun onCreateSuccess(sdp: SessionDescription) {
+                    pc.setLocalDescription(SimpleSdpObserver(), sdp)
+                    listener.onLocalDescription(sdp)
+                }
+            }, MediaConstraints())
+        } catch (error: Throwable) {
+            Log.w(Config.TAG, "startCall failed", error)
+            listener.onState("Could not start call")
+        }
     }
 
     fun onRemoteDescription(sdp: SessionDescription) {
-        val pc = peerConnection ?: run {
-            buildPeerConnection()
-            peerConnection
-        } ?: return
-        pc.setRemoteDescription(SimpleSdpObserver(), sdp)
-        if (sdp.type == SessionDescription.Type.OFFER) {
-            pc.createAnswer(object : SimpleSdpObserver() {
-                override fun onCreateSuccess(answer: SessionDescription) {
-                    pc.setLocalDescription(SimpleSdpObserver(), answer)
-                    listener.onLocalDescription(answer)
-                }
-            }, MediaConstraints())
+        try {
+            val pc = peerConnection ?: buildPeerConnection() ?: return
+            pc.setRemoteDescription(SimpleSdpObserver(), sdp)
+            if (sdp.type == SessionDescription.Type.OFFER) {
+                pc.createAnswer(object : SimpleSdpObserver() {
+                    override fun onCreateSuccess(answer: SessionDescription) {
+                        pc.setLocalDescription(SimpleSdpObserver(), answer)
+                        listener.onLocalDescription(answer)
+                    }
+                }, MediaConstraints())
+            }
+        } catch (error: Throwable) {
+            Log.w(Config.TAG, "remote description failed", error)
         }
     }
 
     fun onRemoteIce(candidate: IceCandidate) {
-        peerConnection?.addIceCandidate(candidate)
+        runCatching { peerConnection?.addIceCandidate(candidate) }
     }
 
     fun setMicEnabled(enabled: Boolean) {
-        audioTrack?.setEnabled(enabled)
+        runCatching { audioTrack?.setEnabled(enabled) }
     }
 
     fun setCameraEnabled(enabled: Boolean) {
-        videoTrack?.setEnabled(enabled)
+        runCatching { videoTrack?.setEnabled(enabled) }
     }
 
     fun switchCamera() {
-        (capturer as? CameraVideoCapturer)?.switchCamera(object : CameraVideoCapturer.CameraSwitchHandler {
-            override fun onCameraSwitchDone(isFrontFacing: Boolean) {
-                frontCamera = isFrontFacing
-            }
-            override fun onCameraSwitchError(error: String) {
-                Log.w(Config.TAG, "switch camera: $error")
-            }
-        })
+        runCatching {
+            (capturer as? CameraVideoCapturer)?.switchCamera(
+                object : CameraVideoCapturer.CameraSwitchHandler {
+                    override fun onCameraSwitchDone(isFrontFacing: Boolean) = Unit
+                    override fun onCameraSwitchError(error: String) {
+                        Log.w(Config.TAG, "switch camera: $error")
+                    }
+                }
+            )
+        }
     }
-
-    fun hasVideo(): Boolean = videoTrack != null
 
     fun close() {
         runCatching { capturer?.stopCapture() }
         runCatching { capturer?.dispose() }
+        runCatching { localRenderer?.let { videoTrack?.removeSink(it) } }
         runCatching { videoTrack?.dispose() }
         runCatching { videoSource?.dispose() }
         runCatching { surfaceHelper?.dispose() }
@@ -227,6 +248,24 @@ class RtcClient(
         }
         override fun onSetFailure(error: String) {
             Log.w(Config.TAG, "set failure: $error")
+        }
+    }
+
+    companion object {
+        @Volatile private var initialized = false
+        private val lock = Any()
+
+        /** PeerConnectionFactory.initialize must run exactly once per process. */
+        fun ensureFactory(context: Context) {
+            synchronized(lock) {
+                if (initialized) return
+                PeerConnectionFactory.initialize(
+                    PeerConnectionFactory.InitializationOptions.builder(context.applicationContext)
+                        .setEnableInternalTracer(false)
+                        .createInitializationOptions()
+                )
+                initialized = true
+            }
         }
     }
 }

@@ -3,37 +3,64 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/bg"
-    android:paddingStart="22dp"
-    android:paddingEnd="22dp"
-    android:paddingTop="28dp"
-    android:paddingBottom="18dp">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/app_name"
-        android:textColor="@color/text"
-        android:textSize="23sp"
-        android:textStyle="bold"
-        android:letterSpacing="-0.02" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/tagline"
-        android:textColor="@color/text_mute"
-        android:textSize="12sp"
-        android:layout_marginTop="2dp" />
+    android:background="@color/bg">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:background="@drawable/bg_card"
-        android:padding="14dp"
-        android:layout_marginTop="18dp">
+        android:paddingStart="22dp"
+        android:paddingEnd="22dp"
+        android:paddingTop="26dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name"
+                android:textColor="@color/text"
+                android:textSize="26sp"
+                android:textStyle="bold"
+                android:letterSpacing="-0.03" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/tagline"
+                android:textColor="@color/text_mute"
+                android:textSize="10.5sp"
+                android:letterSpacing="0.14"
+                android:textAllCaps="true"
+                android:layout_marginTop="3dp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/scanButton"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_circle_soft"
+            android:padding="11dp"
+            android:src="@drawable/ic_refresh"
+            android:contentDescription="@string/scan_again" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/bg_card_soft"
+        android:elevation="1dp"
+        android:padding="15dp"
+        android:layout_marginStart="22dp"
+        android:layout_marginEnd="22dp"
+        android:layout_marginTop="20dp">
 
         <View
             android:layout_width="8dp"
@@ -45,7 +72,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="11dp"
             android:text="Looking for nearby phones"
             android:textColor="@color/text_dim"
             android:textSize="12.5sp" />
@@ -56,11 +83,11 @@
         android:layout_height="wrap_content"
         android:text="@string/nearby"
         android:textColor="@color/text_mute"
-        android:textSize="10sp"
-        android:letterSpacing="0.16"
+        android:textSize="9.5sp"
+        android:letterSpacing="0.18"
         android:textAllCaps="true"
-        android:layout_marginTop="22dp"
-        android:layout_marginBottom="8dp" />
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="22dp" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -71,30 +98,40 @@
             android:id="@+id/deviceList"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
             android:clipToPadding="false" />
 
-        <TextView
-            android:id="@+id/emptyText"
+        <LinearLayout
+            android:id="@+id/emptyBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:text="@string/empty_state"
-            android:textColor="@color/text_mute"
-            android:textSize="13sp"
+            android:orientation="vertical"
             android:gravity="center"
-            android:paddingStart="24dp"
-            android:paddingEnd="24dp" />
-    </FrameLayout>
+            android:paddingStart="40dp"
+            android:paddingEnd="40dp">
 
-    <TextView
-        android:id="@+id/scanButton"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:background="@drawable/bg_accent"
-        android:gravity="center"
-        android:text="@string/scan_again"
-        android:textColor="@color/surface"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        android:layout_marginTop="12dp" />
+            <ImageView
+                android:id="@+id/emptyIcon"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:src="@drawable/ic_wifi"
+                android:alpha="0.7"
+                android:contentDescription="@string/nearby" />
+
+            <TextView
+                android:id="@+id/emptyText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/empty_state"
+                android:textColor="@color/text_mute"
+                android:textSize="12.5sp"
+                android:gravity="center"
+                android:lineSpacingExtra="3dp"
+                android:layout_marginTop="14dp" />
+        </LinearLayout>
+    </FrameLayout>
 </LinearLayout>

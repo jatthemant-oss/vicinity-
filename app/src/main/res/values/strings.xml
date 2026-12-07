@@ -2,23 +2,19 @@
 <resources>
     <string name="app_name">Vicinity</string>
     <string name="tagline">Wi-Fi Direct is on</string>
-    <string name="nearby">Nearby</string>
+    <string name="nearby">Nearby devices</string>
     <string name="scan_again">Scan again</string>
-    <string name="empty_state">No phones found yet. Ask the other person to open Vicinity, then scan again.</string>
-    <string name="end_call">End call</string>
+    <string name="empty_state">No phones found yet.\nAsk the other person to open Vicinity, then scan again.</string>
+    <string name="end_call">End</string>
 
     <string name="setup_title">Set up Vicinity</string>
     <string name="setup_subtitle">Vicinity calls another phone directly over Wi-Fi. Three things need to be switched on first.</string>
-
     <string name="setup_wifi_title">Wi-Fi</string>
     <string name="setup_wifi_body">Creates the direct link between the two phones. No router or internet connection is required.</string>
-
     <string name="setup_location_title">Location services</string>
     <string name="setup_location_body">Android 12 requires location services to be on before it will search for nearby Wi-Fi devices.</string>
-
     <string name="setup_permission_title">Camera, microphone and nearby devices</string>
     <string name="setup_permission_body">Camera and microphone are used only during a call. Nearby devices lets Vicinity see the other phone.</string>
-
     <string name="setup_unsupported">This phone does not support Wi-Fi Direct, so Vicinity cannot place a direct call on it.</string>
     <string name="setup_footer">Nothing is uploaded. Calls stay between the two phones.</string>
 </resources>

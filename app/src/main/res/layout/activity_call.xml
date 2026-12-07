@@ -2,123 +2,170 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/stage">
+    android:background="@drawable/bg_stage">
 
     <org.webrtc.SurfaceViewRenderer
         android:id="@+id/remoteRenderer"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <LinearLayout
+    <View
         android:layout_width="match_parent"
+        android:layout_height="180dp"
+        android:layout_gravity="top"
+        android:background="@drawable/scrim_top" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="260dp"
+        android:layout_gravity="bottom"
+        android:background="@drawable/scrim_bottom" />
+
+    <TextView
+        android:id="@+id/callType"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="22dp"
+        android:text="VIDEO CALL"
+        android:textColor="@color/on_dark_dim"
+        android:textSize="9.5sp"
+        android:letterSpacing="0.24" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="46dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:background="@drawable/bg_pill"
-        android:paddingStart="14dp"
-        android:paddingEnd="14dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginTop="18dp">
+        android:background="@drawable/bg_pill_dark"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="9dp"
+        android:paddingBottom="9dp">
 
         <TextView
             android:id="@+id/peerName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/text"
-            android:textSize="12.5sp"
+            android:textColor="@color/on_dark"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/timerText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
             android:text="00:00"
-            android:textColor="@color/text_dim"
-            android:textSize="11sp"
-            android:layout_marginStart="10dp" />
+            android:textColor="@color/on_dark_dim"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/avatarBox"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:orientation="vertical"
+        android:gravity="center">
+
+        <TextView
+            android:id="@+id/avatarText"
+            android:layout_width="98dp"
+            android:layout_height="98dp"
+            android:background="@drawable/bg_avatar_dark"
+            android:gravity="center"
+            android:text="A"
+            android:textColor="@color/on_dark"
+            android:textSize="36sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/stateText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Connecting"
+            android:textColor="@color/on_dark_dim"
+            android:textSize="10.5sp"
+            android:letterSpacing="0.14"
+            android:textAllCaps="true" />
     </LinearLayout>
 
     <org.webrtc.SurfaceViewRenderer
         android:id="@+id/localRenderer"
-        android:layout_width="76dp"
-        android:layout_height="102dp"
+        android:layout_width="86dp"
+        android:layout_height="116dp"
         android:layout_gravity="top|end"
-        android:layout_marginTop="70dp"
+        android:layout_marginTop="100dp"
         android:layout_marginEnd="16dp"
-        android:background="@drawable/bg_local"
+        android:background="@drawable/bg_local_rounded"
         android:clipToOutline="true" />
-
-    <TextView
-        android:id="@+id/stateText"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="132dp"
-        android:text="Connecting"
-        android:textColor="@color/text_mute"
-        android:textSize="10.5sp"
-        android:letterSpacing="0.12"
-        android:textAllCaps="true" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
         android:layout_gravity="bottom"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="20dp">
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:paddingBottom="26dp">
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-            <View
+            <ImageView
                 android:id="@+id/micButton"
-                android:layout_width="0dp"
-                android:layout_height="60dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_control" />
+                android:layout_width="58dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_glass_circle"
+                android:padding="17dp"
+                android:src="@drawable/ic_mic"
+                android:contentDescription="Mute" />
 
-            <View
+            <ImageView
                 android:id="@+id/camButton"
-                android:layout_width="0dp"
-                android:layout_height="60dp"
-                android:layout_weight="1"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/bg_control" />
+                android:layout_width="58dp"
+                android:layout_height="58dp"
+                android:layout_marginStart="14dp"
+                android:background="@drawable/bg_glass_circle"
+                android:padding="17dp"
+                android:src="@drawable/ic_cam"
+                android:contentDescription="Camera" />
 
-            <View
+            <ImageView
                 android:id="@+id/flipButton"
-                android:layout_width="0dp"
-                android:layout_height="60dp"
-                android:layout_weight="1"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/bg_control" />
+                android:layout_width="58dp"
+                android:layout_height="58dp"
+                android:layout_marginStart="14dp"
+                android:background="@drawable/bg_glass_circle"
+                android:padding="17dp"
+                android:src="@drawable/ic_flip"
+                android:contentDescription="Flip camera" />
 
-            <View
+            <ImageView
                 android:id="@+id/speakerButton"
-                android:layout_width="0dp"
-                android:layout_height="60dp"
-                android:layout_weight="1"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/bg_control" />
+                android:layout_width="58dp"
+                android:layout_height="58dp"
+                android:layout_marginStart="14dp"
+                android:background="@drawable/bg_glass_circle_on"
+                android:padding="17dp"
+                android:src="@drawable/ic_speaker"
+                android:contentDescription="Speaker" />
         </LinearLayout>
 
-        <TextView
+        <ImageView
             android:id="@+id/endButton"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_end"
-            android:gravity="center"
-            android:text="@string/end_call"
-            android:textColor="@color/surface"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:layout_width="66dp"
+            android:layout_height="66dp"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_end_circle"
+            android:padding="20dp"
+            android:src="@drawable/ic_end"
+            android:contentDescription="@string/end_call" />
     </LinearLayout>
 </FrameLayout>

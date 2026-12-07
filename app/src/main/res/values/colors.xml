@@ -12,5 +12,12 @@
     <color name="ok">#2F7D5F</color>
     <color name="danger">#B3383A</color>
     <color name="stage">#E9EEF5</color>
+
+    <color name="stage_dark">#0B0D10</color>
+    <color name="glass">#2EFFFFFF</color>
+    <color name="glass_line">#40FFFFFF</color>
+    <color name="on_dark">#F5F7FA</color>
+    <color name="on_dark_dim">#B8C0C9</color>
+    <color name="end_red">#C0392B</color>
     <color name="ic_launcher_background">#0A0A0A</color>
 </resources>
