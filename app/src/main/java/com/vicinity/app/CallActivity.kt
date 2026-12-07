@@ -134,65 +134,69 @@ class CallActivity : AppCompatActivity() {
         runCatching { signaling.send(message) }
     }
 
+    /** Always runs on the UI thread: EGL and the camera must be created there. */
     private fun startMedia(withVideo: Boolean) {
-        if (mediaStarted) return
+        runOnUiThread { startMediaOnUi(withVideo) }
+    }
+
+    private fun startMediaOnUi(withVideo: Boolean) {
+        if (mediaStarted || isFinishing) return
         mediaStarted = true
-
-        val client = RtcClient(this, withVideo, object : RtcClient.Listener {
-            override fun onLocalDescription(sdp: SessionDescription) {
-                send(JSONObject().put("type", sdp.type.canonicalForm()).put("sdp", sdp.description))
-            }
-
-            override fun onLocalIce(candidate: IceCandidate) {
-                send(
-                    JSONObject()
-                        .put("type", "ice")
-                        .put("sdpMid", candidate.sdpMid)
-                        .put("sdpMLineIndex", candidate.sdpMLineIndex)
-                        .put("candidate", candidate.sdp)
-                )
-            }
-
-            override fun onRemoteTrack(track: VideoTrack) {
-                runOnUiThread {
-                    runCatching {
-                        remote.visibility = View.VISIBLE
-                        track.addSink(remote)
-                        avatarBox.visibility = View.GONE
-                    }
-                }
-            }
-
-            override fun onState(text: String) {
-                runOnUiThread {
-                    stateText.text = text
-                    if (text == "Connected" && !connected) {
-                        connected = true
-                        setControlsEnabled(true)
-                        handler.post(ticker)
-                    }
-                }
-            }
-        })
-        rtc = client
-
         try {
-            remote.init(client.egl().eglBaseContext, null)
+            val client = RtcClient(this, withVideo, object : RtcClient.Listener {
+                override fun onLocalDescription(sdp: SessionDescription) {
+                    send(JSONObject().put("type", sdp.type.canonicalForm()).put("sdp", sdp.description))
+                }
+
+                override fun onLocalIce(candidate: IceCandidate) {
+                    send(
+                        JSONObject()
+                            .put("type", "ice")
+                            .put("sdpMid", candidate.sdpMid)
+                            .put("sdpMLineIndex", candidate.sdpMLineIndex)
+                            .put("candidate", candidate.sdp)
+                    )
+                }
+
+                override fun onRemoteTrack(track: VideoTrack) {
+                    runOnUiThread {
+                        runCatching {
+                            remote.visibility = View.VISIBLE
+                            track.addSink(remote)
+                            avatarBox.visibility = View.GONE
+                        }
+                    }
+                }
+
+                override fun onState(text: String) {
+                    runOnUiThread {
+                        stateText.text = text
+                        if (text == "Connected" && !connected) {
+                            connected = true
+                            setControlsEnabled(true)
+                            handler.post(ticker)
+                        }
+                    }
+                }
+            })
+            rtc = client
+
+            client.eglContext()?.let { gl ->
+                runCatching { remote.init(gl, null) }
+            }
+
+            client.init(if (withVideo) local else null)
+
+            if (!client.hasVideo()) {
+                local.visibility = View.GONE
+                camButton.visibility = View.GONE
+            }
+            avatarBox.visibility = View.VISIBLE
+
+            if (isOwner) client.startCall()
         } catch (error: Throwable) {
-            stateText.text = "Display unavailable"
+            stateText.text = "Could not start the call"
         }
-
-        client.init(if (withVideo) local else null)
-
-        if (!client.hasVideo()) {
-            local.visibility = View.GONE
-            camButton.visibility = View.GONE
-            avatarBox.visibility = View.VISIBLE
-        } else {
-            avatarBox.visibility = View.VISIBLE
-        }
-
-        if (isOwner) client.startCall()
     }
 
     private fun setControlsEnabled(enabled: Boolean) {

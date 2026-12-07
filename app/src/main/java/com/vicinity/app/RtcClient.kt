@@ -42,7 +42,7 @@ class RtcClient(
         fun onState(text: String)
     }
 
-    private val eglBase: EglBase = EglBase.create()
+    private var eglBase: EglBase? = null
     private var factory: PeerConnectionFactory? = null
     private var peerConnection: PeerConnection? = null
     private var audioSource: AudioSource? = null
@@ -53,7 +53,11 @@ class RtcClient(
     private var surfaceHelper: SurfaceTextureHelper? = null
     private var localRenderer: SurfaceViewRenderer? = null
 
-    fun egl(): EglBase = eglBase
+    /** Returns null instead of throwing when the GPU context cannot be created. */
+    fun eglContext(): EglBase.Context? {
+        if (eglBase == null) eglBase = runCatching { EglBase.create() }.getOrNull()
+        return eglBase?.eglBaseContext
+    }
 
     fun hasVideo(): Boolean = videoTrack != null
 
@@ -61,18 +65,22 @@ class RtcClient(
     fun init(renderer: SurfaceViewRenderer?) {
         try {
             ensureFactory(context)
+            val glContext = eglContext() ?: run {
+                listener.onState("Display unavailable")
+                return
+            }
             val f = PeerConnectionFactory.builder()
                 .setVideoEncoderFactory(
-                    DefaultVideoEncoderFactory(eglBase.eglBaseContext, true, true)
+                    DefaultVideoEncoderFactory(glContext, true, true)
                 )
-                .setVideoDecoderFactory(DefaultVideoDecoderFactory(eglBase.eglBaseContext))
+                .setVideoDecoderFactory(DefaultVideoDecoderFactory(glContext))
                 .createPeerConnectionFactory()
             factory = f
 
             audioSource = f.createAudioSource(MediaConstraints())
             audioTrack = f.createAudioTrack("vicinity-audio", audioSource)
 
-            if (withVideo) startVideo(f, renderer)
+            if (withVideo) startVideo(f, renderer, glContext)
         } catch (error: Throwable) {
             Log.w(Config.TAG, "media init failed, falling back to audio", error)
             listener.onState("Voice only — camera unavailable")
@@ -80,9 +88,9 @@ class RtcClient(
         }
     }
 
-    private fun startVideo(f: PeerConnectionFactory, renderer: SurfaceViewRenderer?) {
+    private fun startVideo(f: PeerConnectionFactory, renderer: SurfaceViewRenderer?, glContext: EglBase.Context) {
         try {
-            val helper = SurfaceTextureHelper.create("vicinity-capture", eglBase.eglBaseContext)
+            val helper = SurfaceTextureHelper.create("vicinity-capture", glContext)
             surfaceHelper = helper
             val cam = createCapturer() ?: run {
                 listener.onState("No camera found — starting voice only")
@@ -96,7 +104,7 @@ class RtcClient(
             val track = f.createVideoTrack("vicinity-video", source)
             videoTrack = track
             if (renderer != null) {
-                renderer.init(eglBase.eglBaseContext, null)
+                renderer.init(glContext, null)
                 renderer.setMirror(true)
                 localRenderer = renderer
                 track.addSink(renderer)
@@ -237,7 +245,7 @@ class RtcClient(
         runCatching { peerConnection?.close() }
         runCatching { peerConnection?.dispose() }
         runCatching { factory?.dispose() }
-        runCatching { eglBase.release() }
+        runCatching { eglBase?.release() }
     }
 
     open class SimpleSdpObserver : SdpObserver {
